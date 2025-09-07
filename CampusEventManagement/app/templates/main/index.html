@@ -1,0 +1,117 @@
+{% extends "layout.html" %}
+
+{% block title %}Home - Campus Event Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="jumbotron p-4 bg-light rounded">
+            <h1 class="display-4">Welcome to Campus Events</h1>
+            <p class="lead">Discover, register, and attend exciting events happening across campus!</p>
+            <hr class="my-4">
+            <p>Join workshops, seminars, cultural events, and more. Connect with peers and expand your horizons.</p>
+            <a class="btn btn-primary btn-lg" href="{{ url_for('main.events') }}" role="button">Browse Events</a>
+        </div>
+
+        <h2 class="mt-5">Upcoming Events</h2>
+        <div class="row">
+            {% if upcoming_events %}
+                {% for event in upcoming_events %}
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            {% if event.image_url %}
+                                <img src="{{ event.image_url }}" class="card-img-top" alt="{{ event.title }}">
+                            {% else %}
+                                <div class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 140px;">
+                                    <i class="fas fa-calendar-alt fa-3x"></i>
+                                </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ event.title }}</h5>
+                                <p class="card-text">{{ event.description|truncate(100) }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-primary">{{ event.event_type }}</span>
+                                    <small class="text-muted">{{ event.start_time.strftime('%b %d, %Y') }}</small>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-white">
+                                <a href="{{ url_for('main.event_detail', event_id=event.id) }}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                {% if event.is_full() %}
+                                    <span class="badge bg-danger float-end">Full</span>
+                                {% else %}
+                                    <span class="badge bg-success float-end">{{ event.registrations.count() }}/{{ event.capacity }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12">
+                    <div class="alert alert-info">
+                        No upcoming events at the moment. Check back later!
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="text-center mt-3 mb-5">
+            <a href="{{ url_for('main.events') }}" class="btn btn-outline-primary">View All Events</a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Event Categories</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for event_type in event_types %}
+                    <a href="{{ url_for('main.events', type=event_type) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        {{ event_type }}
+                        <span class="badge bg-primary rounded-pill">{{ event_counts.get(event_type, 0) }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if current_user.is_authenticated %}
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">My Upcoming Events</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% if user_events %}
+                        {% for event in user_events %}
+                            <a href="{{ url_for('main.event_details', event_id=event.id) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ event.title }}</h6>
+                                    <small>{{ event.start_time.strftime('%b %d') }}</small>
+                                </div>
+                                <small class="text-muted">{{ event.location }}</small>
+                            </a>
+                        {% endfor %}
+                    {% else %}
+                        <div class="list-group-item">
+                            You haven't registered for any upcoming events.
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer">
+                    <a href="{{ url_for('main.my_events') }}" class="btn btn-sm btn-outline-success w-100">View All My Events</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Join Us</h5>
+                </div>
+                <div class="card-body">
+                    <p>Sign in to register for events, mark attendance, and provide feedback.</p>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-info">Login</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-info">Register</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

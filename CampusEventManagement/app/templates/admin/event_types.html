@@ -1,0 +1,269 @@
+{% extends "layout.html" %}
+
+{% block title %}Event Types Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Event Types</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Event Types List -->
+        <div class="col-md-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">Event Types</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover" id="eventTypesTable" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Description</th>
+                                    <th>Color</th>
+                                    <th>Events</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for event_type in event_types %}
+                                <tr id="event-type-{{ event_type.id }}">
+                                    <td>{{ event_type.id }}</td>
+                                    <td>
+                                        <span class="badge" style="background-color: {{ event_type.color }}; color: {{ event_type.text_color }}">
+                                            {{ event_type.name }}
+                                        </span>
+                                    </td>
+                                    <td>{{ event_type.description }}</td>
+                                    <td>
+                                        <div class="color-preview" style="width: 24px; height: 24px; border-radius: 4px; background-color: {{ event_type.color }}; border: 1px solid #ddd;"></div>
+                                    </td>
+                                    <td>{{ event_type.event_count }}</td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-outline-secondary edit-event-type-btn" 
+                                                    data-event-type-id="{{ event_type.id }}" 
+                                                    data-event-type-name="{{ event_type.name }}" 
+                                                    data-event-type-description="{{ event_type.description }}" 
+                                                    data-event-type-color="{{ event_type.color }}" 
+                                                    data-event-type-text-color="{{ event_type.text_color }}">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger delete-event-type-btn" 
+                                                    data-event-type-id="{{ event_type.id }}" 
+                                                    data-event-type-name="{{ event_type.name }}" 
+                                                    {% if event_type.event_count > 0 %}disabled{% endif %}
+                                                    data-bs-toggle="tooltip" 
+                                                    title="{% if event_type.event_count > 0 %}Cannot delete event type with associated events{% else %}Delete Event Type{% endif %}">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center">No event types found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Event Type Form -->
+        <div class="col-md-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary" id="form-title">Add Event Type</h6>
+                </div>
+                <div class="card-body">
+                    <form id="event-type-form" method="POST" action="{{ url_for('admin.add_event_type') }}">
+                        <input type="hidden" id="event_type_id" name="event_type_id" value="">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="name" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="color" class="form-label">Background Color</label>
+                            <input type="color" class="form-control form-control-color" id="color" name="color" value="#007bff" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="text_color" class="form-label">Text Color</label>
+                            <input type="color" class="form-control form-control-color" id="text_color" name="text_color" value="#ffffff" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Preview</label>
+                            <div class="p-2 rounded text-center" id="badge-preview">
+                                <span class="badge" id="preview-badge" style="background-color: #007bff; color: #ffffff; font-size: 1rem; padding: 8px 12px;">
+                                    Event Type
+                                </span>
+                            </div>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary" id="submit-btn">Add Event Type</button>
+                            <button type="button" class="btn btn-secondary" id="cancel-btn" style="display: none;">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Event Type Confirmation Modal -->
+<div class="modal fade" id="deleteEventTypeModal" tabindex="-1" aria-labelledby="deleteEventTypeModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteEventTypeModalLabel">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the event type <strong id="delete-event-type-name"></strong>? This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="delete-event-type-form" method="POST" action="{{ url_for('admin.delete_event_type', event_type_id=0) }}">
+                    <button type="submit" class="btn btn-danger">Delete Event Type</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize DataTable
+        if ($.fn.DataTable) {
+            $('#eventTypesTable').DataTable({
+                "ordering": true,
+                "info": true,
+                "paging": true
+            });
+        }
+
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // Preview badge update
+        const nameInput = document.getElementById('name');
+        const colorInput = document.getElementById('color');
+        const textColorInput = document.getElementById('text_color');
+        const previewBadge = document.getElementById('preview-badge');
+
+        function updatePreview() {
+            previewBadge.style.backgroundColor = colorInput.value;
+            previewBadge.style.color = textColorInput.value;
+            previewBadge.textContent = nameInput.value || 'Event Type';
+        }
+
+        nameInput.addEventListener('input', updatePreview);
+        colorInput.addEventListener('input', updatePreview);
+        textColorInput.addEventListener('input', updatePreview);
+
+        // Handle edit event type button clicks
+        const editButtons = document.querySelectorAll('.edit-event-type-btn');
+        const eventTypeForm = document.getElementById('event-type-form');
+        const formTitle = document.getElementById('form-title');
+        const submitBtn = document.getElementById('submit-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+
+        editButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const eventTypeId = this.getAttribute('data-event-type-id');
+                const eventTypeName = this.getAttribute('data-event-type-name');
+                const eventTypeDescription = this.getAttribute('data-event-type-description');
+                const eventTypeColor = this.getAttribute('data-event-type-color');
+                const eventTypeTextColor = this.getAttribute('data-event-type-text-color');
+                
+                // Update form action and title
+                eventTypeForm.action = `/admin/event-types/${eventTypeId}/edit`;
+                formTitle.textContent = 'Edit Event Type';
+                submitBtn.textContent = 'Update Event Type';
+                cancelBtn.style.display = 'block';
+                
+                // Populate form fields
+                document.getElementById('event_type_id').value = eventTypeId;
+                document.getElementById('name').value = eventTypeName;
+                document.getElementById('description').value = eventTypeDescription;
+                document.getElementById('color').value = eventTypeColor;
+                document.getElementById('text_color').value = eventTypeTextColor;
+                
+                // Update preview
+                updatePreview();
+                
+                // Scroll to form on mobile
+                if (window.innerWidth < 768) {
+                    document.getElementById('event-type-form').scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+
+        // Handle cancel button
+        cancelBtn.addEventListener('click', function() {
+            resetForm();
+        });
+
+        function resetForm() {
+            // Reset form action and title
+            eventTypeForm.action = "{{ url_for('admin.add_event_type') }}";
+            formTitle.textContent = 'Add Event Type';
+            submitBtn.textContent = 'Add Event Type';
+            cancelBtn.style.display = 'none';
+            
+            // Clear form fields
+            eventTypeForm.reset();
+            document.getElementById('event_type_id').value = '';
+            document.getElementById('color').value = '#007bff';
+            document.getElementById('text_color').value = '#ffffff';
+            
+            // Reset preview
+            updatePreview();
+        }
+
+        // Handle delete event type button clicks
+        const deleteButtons = document.querySelectorAll('.delete-event-type-btn');
+        deleteButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                if (this.hasAttribute('disabled')) {
+                    return;
+                }
+                
+                const eventTypeId = this.getAttribute('data-event-type-id');
+                const eventTypeName = this.getAttribute('data-event-type-name');
+                
+                // Update delete form action
+                document.getElementById('delete-event-type-form').action = `/admin/event-types/${eventTypeId}/delete`;
+                
+                // Update confirmation message
+                document.getElementById('delete-event-type-name').textContent = eventTypeName;
+                
+                // Show the modal
+                const deleteModal = new bootstrap.Modal(document.getElementById('deleteEventTypeModal'));
+                deleteModal.show();
+            });
+        });
+    });
+</script>
+{% endblock %}

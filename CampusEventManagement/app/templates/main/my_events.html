@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+
+{% block title %}My Events - Campus Event Management{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1>My Events</h1>
+        <p class="lead">Events you have registered for and attended</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        {% if upcoming_registrations %}
+            <div class="row row-cols-1 row-cols-md-3 g-4">
+                {% for registration in upcoming_registrations %}
+                    <div class="col">
+                        <div class="card h-100">
+                            {% if registration.event.image_path %}
+                                <img src="{{ url_for('static', filename='uploads/' + registration.event.image_path) }}" class="card-img-top" alt="{{ registration.event.title }}">
+                            {% else %}
+                                <div class="card-img-top bg-light text-center py-5">No Image</div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ registration.event.title }}</h5>
+                                <p class="card-text">{{ registration.event.description|truncate(100) }}</p>
+                            </div>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item"><i class="bi bi-calendar"></i> {{ registration.event.start_time.strftime('%b %d, %Y %I:%M %p') }}</li>
+                                <li class="list-group-item"><i class="bi bi-geo-alt"></i> {{ registration.event.location }}</li>
+                                <li class="list-group-item"><i class="bi bi-tag"></i> {{ registration.event.event_type }}</li>
+                            </ul>
+                            <div class="card-footer">
+                                <a href="{{ url_for('main.event_detail', event_id=registration.event.id) }}" class="btn btn-primary">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <!-- No pagination needed as we're using .all() in the route -->
+        {% else %}
+            <div class="alert alert-info">
+                <h4 class="alert-heading">No Upcoming Events</h4>
+                <p>You haven't registered for any upcoming events.</p>
+                <hr>
+                <p class="mb-0">Browse our <a href="{{ url_for('main.events') }}" class="alert-link">events page</a> to find and register for upcoming events.</p>
+            </div>
+        {% endif %}
+        
+        <!-- Past Events Section -->
+        <h2 class="mt-5">Past Events</h2>
+        <hr>
+        {% if past_attendances %}
+            <div class="row row-cols-1 row-cols-md-3 g-4">
+                {% for attendance in past_attendances %}
+                    <div class="col">
+                        <div class="card h-100">
+                            {% if attendance.event.image_path %}
+                                <img src="{{ url_for('static', filename='uploads/' + attendance.event.image_path) }}" class="card-img-top" alt="{{ attendance.event.title }}">
+                            {% else %}
+                                <div class="card-img-top bg-light text-center py-5">No Image</div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ attendance.event.title }}</h5>
+                                <p class="card-text">{{ attendance.event.description|truncate(100) }}</p>
+                            </div>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item"><i class="bi bi-calendar"></i> {{ attendance.event.start_time.strftime('%b %d, %Y %I:%M %p') }}</li>
+                                <li class="list-group-item"><i class="bi bi-geo-alt"></i> {{ attendance.event.location }}</li>
+                                <li class="list-group-item"><i class="bi bi-tag"></i> {{ attendance.event.event_type }}</li>
+                            </ul>
+                            <div class="card-footer">
+                                <a href="{{ url_for('main.event_detail', event_id=attendance.event.id) }}" class="btn btn-primary">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <h4 class="alert-heading">No Past Events</h4>
+                <p>You haven't attended any events yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

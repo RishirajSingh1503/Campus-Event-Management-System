@@ -1,0 +1,101 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ event.title }} - Admin View{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>{{ event.title }}</h1>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('admin.edit_event', event_id=event.id) }}" class="btn btn-primary">Edit Event</a>
+            <a href="{{ url_for('admin.events') }}" class="btn btn-secondary">Back to Events</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                {% if event.image_url %}
+                <img src="{{ event.image_url }}" class="card-img-top" alt="{{ event.title }}">
+                {% else %}
+                <div class="bg-light text-center py-5">No Image Available</div>
+                {% endif %}
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><i class="bi bi-calendar"></i> <strong>Date:</strong> {{ event.start_time.strftime('%b %d, %Y') }}</p>
+                            <p><i class="bi bi-clock"></i> <strong>Time:</strong> {{ event.start_time.strftime('%I:%M %p') }} - {{ event.end_time.strftime('%I:%M %p') }}</p>
+                            <p><i class="bi bi-geo-alt"></i> <strong>Location:</strong> {{ event.location }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><i class="bi bi-tag"></i> <strong>Type:</strong> {{ event.event_type }}</p>
+                            <p><i class="bi bi-people"></i> <strong>Capacity:</strong> {{ event.capacity }}</p>
+                            <p><i class="bi bi-person-check"></i> <strong>Registered:</strong> {{ event.registrations.count() }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Event Description</h5>
+                </div>
+                <div class="card-body">
+                    {{ event.description }}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Event Status</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Published:</strong> 
+                        {% if event.is_published %}
+                            <span class="badge bg-success">Yes</span>
+                        {% else %}
+                            <span class="badge bg-warning">No</span>
+                        {% endif %}
+                    </p>
+                    <p><strong>Created:</strong> {{ event.created_at.strftime('%b %d, %Y') }}</p>
+                    <p><strong>Last Updated:</strong> {{ event.updated_at.strftime('%b %d, %Y') }}</p>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Registration Stats</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Total Registrations:</strong> {{ event.registrations.count() }}</p>
+                    <p><strong>Attendance:</strong> {{ event.attendances.count() }}</p>
+                    <p><strong>Feedback Count:</strong> {{ event.feedbacks.count() }}</p>
+                    {% if event.feedbacks.count() > 0 %}
+                    <p><strong>Average Rating:</strong> 
+                        {% set avg_rating = event.average_rating() %}
+                        {{ '%.1f'|format(avg_rating) }} / 5.0
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('admin.event_registrations', event_id=event.id) }}" class="btn btn-outline-primary">View Registrations</a>
+                        <a href="{{ url_for('admin.event_attendances', event_id=event.id) }}" class="btn btn-outline-primary">View Attendances</a>
+                        <a href="{{ url_for('admin.event_feedbacks', event_id=event.id) }}" class="btn btn-outline-primary">View Feedbacks</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

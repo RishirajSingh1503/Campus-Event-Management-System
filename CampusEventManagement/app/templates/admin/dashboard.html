@@ -1,0 +1,276 @@
+{% extends "layout.html" %}
+
+{% block title %}Admin Dashboard - Campus Event Management{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-card {
+        transition: transform 0.3s;
+    }
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Admin Dashboard</h1>
+    <a href="{{ url_for('admin.create_event') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Create New Event
+    </a>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white stats-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Total Events</h6>
+                        <h2 class="mb-0">{{ stats.total_events }}</h2>
+                    </div>
+                    <i class="fas fa-calendar-alt fa-3x opacity-50"></i>
+                </div>
+                <div class="mt-3">
+                    <small>{{ stats.upcoming_events }} upcoming</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white stats-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Total Registrations</h6>
+                        <h2 class="mb-0">{{ stats.total_registrations }}</h2>
+                    </div>
+                    <i class="fas fa-user-plus fa-3x opacity-50"></i>
+                </div>
+                <div class="mt-3">
+                    <small>{{ stats.registration_rate }}% registration rate</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white stats-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Total Attendance</h6>
+                        <h2 class="mb-0">{{ stats.total_attendances }}</h2>
+                    </div>
+                    <i class="fas fa-clipboard-check fa-3x opacity-50"></i>
+                </div>
+                <div class="mt-3">
+                    <small>{{ stats.attendance_rate }}% attendance rate</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-dark stats-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Average Rating</h6>
+                        <h2 class="mb-0">{{ stats.average_rating|round(1) }}</h2>
+                    </div>
+                    <i class="fas fa-star fa-3x opacity-50"></i>
+                </div>
+                <div class="mt-3">
+                    <small>From {{ stats.total_feedback }} feedback submissions</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Events -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Recent Events</h5>
+                <a href="{{ url_for('admin.events') }}" class="btn btn-sm btn-light">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Registrations</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in recent_events %}
+                            <tr>
+                                <td>{{ event.title }}</td>
+                                <td>{{ event.start_time.strftime('%b %d, %Y') }}</td>
+                                <td><span class="badge bg-primary">{{ event.event_type }}</span></td>
+                                <td>{{ event.registrations.count() }}/{{ event.capacity }}</td>
+                                <td>
+                                    {% if event.is_upcoming() %}
+                                        <span class="badge bg-success">Upcoming</span>
+                                    {% elif event.is_ongoing() %}
+                                        <span class="badge bg-warning text-dark">Ongoing</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Past</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('admin.view_event', event_id=event.id) }}" class="btn btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('admin.edit_event', event_id=event.id) }}" class="btn btn-outline-secondary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ event.id }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Delete Modal -->
+                                    <div class="modal fade" id="deleteModal{{ event.id }}" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">Confirm Deletion</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    Are you sure you want to delete the event "{{ event.title }}"?
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                    <form action="{{ url_for('admin.delete_event', event_id=event.id) }}" method="post">
+                                                        <button type="submit" class="btn btn-danger">Delete</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Event Type Distribution -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Event Type Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="eventTypeChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Right Column -->
+    <div class="col-md-4">
+        <!-- Top Students -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Top Active Students</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for student_data in top_students %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-0">{{ student_data[0].first_name }} {{ student_data[0].last_name }}</h6>
+                                <small class="text-muted">{{ student_data[0].email }}</small>
+                            </div>
+                            <span class="badge bg-success rounded-pill">{{ student_data[1] }} events</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Recent Registrations -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Recent Registrations</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for registration in recent_registrations %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ registration.user.first_name }} {{ registration.user.last_name }}</h6>
+                            <small>{{ registration.registration_time.strftime('%b %d, %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1">Registered for: {{ registration.event.title }}</p>
+                        <small class="text-muted">{{ registration.user.email }}</small>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Quick Links -->
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Quick Links</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="{{ url_for('admin.create_event') }}" class="list-group-item list-group-item-action">
+                    <i class="fas fa-plus-circle"></i> Create New Event
+                </a>
+                <a href="{{ url_for('admin.reports') }}" class="list-group-item list-group-item-action">
+                    <i class="fas fa-chart-bar"></i> Generate Reports
+                </a>
+                <a href="{{ url_for('admin.users') }}" class="list-group-item list-group-item-action">
+                    <i class="fas fa-users"></i> Manage Users
+                </a>
+                <a href="{{ url_for('admin.colleges') }}" class="list-group-item list-group-item-action">
+                    <i class="fas fa-university"></i> Manage Colleges
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Event Type Chart
+    const eventTypeCtx = document.getElementById('eventTypeChart').getContext('2d');
+    const eventTypeChart = new Chart(eventTypeCtx, {
+        type: 'pie',
+        data: {
+            labels: {{ event_type_labels|tojson }},
+            datasets: [{
+                data: {{ event_type_data|tojson }},
+                backgroundColor: [
+                    '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
+                    '#6f42c1', '#fd7e14', '#20c9a6', '#5a5c69', '#858796'
+                ],
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

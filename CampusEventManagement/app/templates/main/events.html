@@ -1,0 +1,194 @@
+{% extends "layout.html" %}
+
+{% block title %}Events - Campus Event Management{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1>Events</h1>
+    </div>
+    <div class="col-md-4">
+        <form method="GET" action="{{ url_for('main.events') }}" class="d-flex">
+            <input type="text" name="search" class="form-control me-2" placeholder="Search events..." value="{{ request.args.get('search', '') }}">
+            <button type="submit" class="btn btn-outline-primary">Search</button>
+        </form>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Filters</h5>
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('main.events') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Event Type</label>
+                        <select name="type" class="form-select">
+                            <option value="">All Types</option>
+                            {% for event_type in event_types %}
+                                <option value="{{ event_type }}" {% if request.args.get('type') == event_type %}selected{% endif %}>
+                                    {{ event_type }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">College</label>
+                        <select name="college" class="form-select">
+                            <option value="">All Colleges</option>
+                            {% for college in colleges %}
+                                <option value="{{ college.id }}" {% if request.args.get('college')|int == college.id %}selected{% endif %}>
+                                    {{ college.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Date Range</label>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">From</span>
+                            <input type="date" name="start_date" class="form-control" value="{{ request.args.get('start_date', '') }}">
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text">To</span>
+                            <input type="date" name="end_date" class="form-control" value="{{ request.args.get('end_date', '') }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="available_only" id="availableOnly" value="1" {% if request.args.get('available_only') %}checked{% endif %}>
+                            <label class="form-check-label" for="availableOnly">
+                                Available spots only
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+                    <a href="{{ url_for('main.events') }}" class="btn btn-outline-secondary w-100 mt-2">Clear Filters</a>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <span class="text-muted">{{ events.total }} events found</span>
+            </div>
+            <div>
+                <select class="form-select form-select-sm" id="sortOrder" onchange="window.location.href=this.value">
+                    <option value="{{ url_for('main.events', **dict(request.args, sort='date_asc')) }}" {% if request.args.get('sort') == 'date_asc' %}selected{% endif %}>Date (Earliest First)</option>
+                    <option value="{{ url_for('main.events', **dict(request.args, sort='date_desc')) }}" {% if request.args.get('sort') == 'date_desc' or not request.args.get('sort') %}selected{% endif %}>Date (Latest First)</option>
+                    <option value="{{ url_for('main.events', **dict(request.args, sort='popularity')) }}" {% if request.args.get('sort') == 'popularity' %}selected{% endif %}>Popularity</option>
+                </select>
+            </div>
+        </div>
+        
+        {% if events %}
+            <div class="row">
+                {% for event in events %}
+                    <div class="col-md-6 col-lg-4 mb-4">
+                        <div class="card h-100">
+                            {% if event.image_url %}
+                                <img src="{{ event.image_url }}" class="card-img-top" alt="{{ event.title }}">
+                            {% else %}
+                                <div class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 140px;">
+                                    <i class="fas fa-calendar-alt fa-3x"></i>
+                                </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ event.title }}</h5>
+                                <p class="card-text">{{ event.description|truncate(100) }}</p>
+                                <div class="mb-2">
+                                    <span class="badge bg-primary">{{ event.event_type }}</span>
+                                    {% if event.is_upcoming() %}
+                                        <span class="badge bg-success">Upcoming</span>
+                                    {% elif event.is_ongoing() %}
+                                        <span class="badge bg-warning text-dark">Ongoing</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Past</span>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small><i class="fas fa-map-marker-alt"></i> {{ event.location }}</small>
+                                    <small><i class="fas fa-university"></i> {{ event.college.name }}</small>
+                                </div>
+                                <div class="d-flex justify-content-between mt-2">
+                                    <small><i class="fas fa-clock"></i> {{ event.start_time.strftime('%b %d, %Y %H:%M') }}</small>
+                                    <small>
+                                        {% if event.is_full() %}
+                                            <span class="text-danger">Full</span>
+                                        {% else %}
+                                            <span class="text-success">{{ event.registrations.count() }}/{{ event.capacity }}</span>
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-white">
+                                <a href="{{ url_for('main.event_detail', event_id=event.id) }}" class="btn btn-sm btn-outline-primary w-100">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if events.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('main.events', **dict(request.args, page=events.prev_num)) }}">
+                                Previous
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Previous</span>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page in events.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page %}
+                            {% if page == events.page %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page }}</span>
+                                </li>
+                            {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('main.events', **dict(request.args, page=page)) }}">
+                                        {{ page }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if events.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('main.events', **dict(request.args, page=events.next_num)) }}">
+                                Next
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Next</span>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% else %}
+            <div class="alert alert-info">
+                No events found matching your criteria. Try adjusting your filters or search terms.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

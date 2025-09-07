@@ -1,0 +1,297 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ 'Edit' if event else 'Create' }} Event{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin.events') }}">Events</a></li>
+                    <li class="breadcrumb-item active">{{ 'Edit' if event else 'Create' }} Event</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">{{ 'Edit' if event else 'Create' }} Event</h6>
+                </div>
+                <div class="card-body">
+                    <form id="admin-event-form" method="POST" enctype="multipart/form-data" {% if event %}data-event-id="{{ event.id }}"{% endif %}>
+                        <div class="row mb-3">
+                            <div class="col-md-8">
+                                <label for="title" class="form-label">Event Title <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="title" name="title" value="{{ event.title if event else '' }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="event_type" class="form-label">Event Type <span class="text-danger">*</span></label>
+                                <select class="form-select" id="event_type" name="event_type" required>
+                                    <option value="" disabled {% if not event %}selected{% endif %}>Select Type</option>
+                                    <option value="workshop" {% if event and event.type == 'workshop' %}selected{% endif %}>Workshop</option>
+                                    <option value="seminar" {% if event and event.type == 'seminar' %}selected{% endif %}>Seminar</option>
+                                    <option value="conference" {% if event and event.type == 'conference' %}selected{% endif %}>Conference</option>
+                                    <option value="cultural" {% if event and event.type == 'cultural' %}selected{% endif %}>Cultural</option>
+                                    <option value="sports" {% if event and event.type == 'sports' %}selected{% endif %}>Sports</option>
+                                    <option value="technical" {% if event and event.type == 'technical' %}selected{% endif %}>Technical</option>
+                                    <option value="other" {% if event and event.type == 'other' %}selected{% endif %}>Other</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="date" class="form-label">Date <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control datepicker" id="date" name="date" value="{{ event.date.strftime('%Y-%m-%d') if event else '' }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="start_time" class="form-label">Start Time <span class="text-danger">*</span></label>
+                                <input type="time" class="form-control timepicker" id="start_time" name="start_time" value="{{ event.start_time.strftime('%H:%M') if event else '' }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="end_time" class="form-label">End Time <span class="text-danger">*</span></label>
+                                <input type="time" class="form-control timepicker" id="end_time" name="end_time" value="{{ event.end_time.strftime('%H:%M') if event else '' }}" required>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-8">
+                                <label for="location" class="form-label">Location <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="location" name="location" value="{{ event.location if event else '' }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="capacity" class="form-label">Capacity <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="capacity" name="capacity" min="1" value="{{ event.capacity if event else '50' }}" required>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="college_id" class="form-label">College <span class="text-danger">*</span></label>
+                                <select class="form-select" id="college_id" name="college_id" required>
+                                    <option value="" disabled {% if not event %}selected{% endif %}>Select College</option>
+                                    {% for college in colleges %}
+                                    <option value="{{ college.id }}" {% if event and event.college_id == college.id %}selected{% endif %}>{{ college.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+                                <select class="form-select" id="status" name="status" required>
+                                    <option value="upcoming" {% if not event or event.status == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                                    <option value="ongoing" {% if event and event.status == 'ongoing' %}selected{% endif %}>Ongoing</option>
+                                    <option value="completed" {% if event and event.status == 'completed' %}selected{% endif %}>Completed</option>
+                                    <option value="cancelled" {% if event and event.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="description" name="description" rows="5" required>{{ event.description if event else '' }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="image" class="form-label">Event Image</label>
+                            <input type="file" class="form-control" id="image" name="image" accept="image/*">
+                            <small class="form-text text-muted">Recommended size: 1200x600 pixels. Max size: 2MB.</small>
+                            {% if event and event.image_url %}
+                            <div class="mt-2">
+                                <div class="d-flex align-items-center">
+                                    <img src="{{ event.image_url }}" alt="Current event image" class="img-thumbnail" style="max-height: 100px;">
+                                    <div class="ms-3">
+                                        <p class="mb-1">Current image</p>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="remove_image" name="remove_image">
+                                            <label class="form-check-label" for="remove_image">Remove current image</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="attendance_code" class="form-label">Attendance Code</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="attendance_code" name="attendance_code" value="{{ event.attendance_code if event else '' }}" placeholder="Leave blank to auto-generate">
+                                <button class="btn btn-outline-secondary" type="button" id="generate-code">Generate</button>
+                            </div>
+                            <small class="form-text text-muted">This code will be used by attendees to mark their attendance.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Additional Options</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="registration_required" name="registration_required" {% if not event or event.registration_required %}checked{% endif %}>
+                                <label class="form-check-label" for="registration_required">Registration Required</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="allow_feedback" name="allow_feedback" {% if not event or event.allow_feedback %}checked{% endif %}>
+                                <label class="form-check-label" for="allow_feedback">Allow Feedback</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="featured" name="featured" {% if event and event.featured %}checked{% endif %}>
+                                <label class="form-check-label" for="featured">Featured Event</label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('admin.events') }}" class="btn btn-secondary me-md-2">Cancel</a>
+                            <button type="submit" class="btn btn-primary">{{ 'Update' if event else 'Create' }} Event</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Tips Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Tips for Creating Events</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li class="mb-2">Provide a clear and descriptive title</li>
+                        <li class="mb-2">Include all important details in the description</li>
+                        <li class="mb-2">Set an appropriate capacity based on venue size</li>
+                        <li class="mb-2">Add an eye-catching image to attract attendees</li>
+                        <li class="mb-2">Double-check date and time information</li>
+                        <li class="mb-2">Include specific location details for easy navigation</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Preview Card (for edit mode) -->
+            {% if event %}
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Event Preview</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="event-card">
+                        {% if event.image_url %}
+                        <img src="{{ event.image_url }}" class="card-img-top" alt="{{ event.title }}">
+                        {% else %}
+                        <div class="event-placeholder-img d-flex align-items-center justify-content-center bg-light">
+                            <i class="fas fa-calendar-alt fa-3x text-secondary"></i>
+                        </div>
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ event.title }}</h5>
+                            <span class="badge bg-{{ event.type | event_type_color }} mb-2">{{ event.type | title }}</span>
+                            <span class="badge bg-{{ event.status | event_status_color }} mb-2">{{ event.status | title }}</span>
+                            
+                            <p class="card-text small mb-1">
+                                <i class="fas fa-calendar-day me-2"></i> {{ event.date.strftime('%b %d, %Y') }}
+                            </p>
+                            <p class="card-text small mb-1">
+                                <i class="fas fa-clock me-2"></i> {{ event.start_time.strftime('%I:%M %p') }} - {{ event.end_time.strftime('%I:%M %p') }}
+                            </p>
+                            <p class="card-text small mb-1">
+                                <i class="fas fa-map-marker-alt me-2"></i> {{ event.location }}
+                            </p>
+                            <p class="card-text small mb-3">
+                                <i class="fas fa-university me-2"></i> {{ event.college.name }}
+                            </p>
+                            
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="small text-muted">
+                                    <i class="fas fa-users me-1"></i> {{ event.registrations|length }}/{{ event.capacity }}
+                                </div>
+                                <a href="{{ url_for('main.event_details', event_id=event.id) }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                    <i class="fas fa-external-link-alt me-1"></i> View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Event Stats Card (for edit mode) -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Event Statistics</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <div class="small text-muted mb-1">Registrations</div>
+                            <div class="h5 mb-0">{{ event.registrations|length }}</div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="small text-muted mb-1">Attendance</div>
+                            <div class="h5 mb-0">{{ event.attendances|length }}</div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="small text-muted mb-1">Feedback</div>
+                            <div class="h5 mb-0">{{ event.feedback|length }}</div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="small text-muted mb-1">Avg. Rating</div>
+                            <div class="h5 mb-0">
+                                {% if event.feedback|length > 0 %}
+                                {% set avg_rating = (event.feedback|sum(attribute='rating') / event.feedback|length)|round(1) %}
+                                {{ avg_rating }}/5
+                                {% else %}
+                                N/A
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Generate random attendance code
+        document.getElementById('generate-code').addEventListener('click', function() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('attendance_code').value = code;
+        });
+
+        // Image file validation
+        document.getElementById('image').addEventListener('change', function() {
+            const fileInput = this;
+            const maxSize = 2 * 1024 * 1024; // 2MB
+            
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                if (file.size > maxSize) {
+                    alert('File size exceeds 2MB limit. Please choose a smaller image.');
+                    fileInput.value = '';
+                }
+            }
+        });
+
+        // Handle remove image checkbox
+        const removeImageCheckbox = document.getElementById('remove_image');
+        if (removeImageCheckbox) {
+            removeImageCheckbox.addEventListener('change', function() {
+                const imageInput = document.getElementById('image');
+                if (this.checked) {
+                    imageInput.disabled = true;
+                } else {
+                    imageInput.disabled = false;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

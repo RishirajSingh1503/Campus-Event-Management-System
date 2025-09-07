@@ -1,0 +1,95 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ event.title }} - Campus Event Management{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <h1>{{ event.title }}</h1>
+            <p class="lead">{{ event.description }}</p>
+            
+            <div class="card mb-4">
+                {% if event.image_url %}
+                <img src="{{ event.image_url }}" class="card-img-top" alt="{{ event.title }}">
+                {% else %}
+                <div class="bg-light text-center py-5">No Image Available</div>
+                {% endif %}
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><i class="bi bi-calendar"></i> <strong>Date:</strong> {{ event.start_time.strftime('%b %d, %Y') }}</p>
+                            <p><i class="bi bi-clock"></i> <strong>Time:</strong> {{ event.start_time.strftime('%I:%M %p') }} - {{ event.end_time.strftime('%I:%M %p') }}</p>
+                            <p><i class="bi bi-geo-alt"></i> <strong>Location:</strong> {{ event.location }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><i class="bi bi-tag"></i> <strong>Type:</strong> {{ event.event_type }}</p>
+                            <p><i class="bi bi-people"></i> <strong>Capacity:</strong> {{ event.capacity }}</p>
+                            <p><i class="bi bi-person-check"></i> <strong>Registered:</strong> {{ event.registrations.count() }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Event Details</h5>
+                </div>
+                <div class="card-body">
+                    {{ event.description }}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Registration</h5>
+                </div>
+                <div class="card-body">
+                    {% if current_user.is_authenticated %}
+                        {% if is_registered %}
+                            <div class="alert alert-success">
+                                <h5 class="alert-heading">You're Registered!</h5>
+                                <p>You have successfully registered for this event.</p>
+                                <hr>
+                                <form action="{{ url_for('main.cancel_registration', event_id=event.id) }}" method="post">
+                                    <button type="submit" class="btn btn-outline-danger">Cancel Registration</button>
+                                </form>
+                            </div>
+                        {% elif event.is_full() %}
+                            <div class="alert alert-warning">
+                                <h5 class="alert-heading">Event Full</h5>
+                                <p>Sorry, this event has reached its capacity.</p>
+                            </div>
+                        {% else %}
+                            <form action="{{ url_for('main.register_event', event_id=event.id) }}" method="post">
+                                <p>Register to secure your spot at this event!</p>
+                                <button type="submit" class="btn btn-primary">Register Now</button>
+                            </form>
+                        {% endif %}
+                        
+                        {% if has_attended and not has_feedback %}
+                            <div class="mt-4">
+                                <a href="{{ url_for('main.submit_feedback', event_id=event.id) }}" class="btn btn-outline-primary w-100">Submit Feedback</a>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <p>Please <a href="{{ url_for('auth.login') }}">login</a> to register for this event.</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Organizer</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>College:</strong> {{ event.college.name }}</p>
+                    <p><strong>Contact:</strong> {{ event.contact_email }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

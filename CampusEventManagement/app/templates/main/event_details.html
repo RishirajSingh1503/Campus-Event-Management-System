@@ -1,0 +1,287 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ event.title }} - Campus Event Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('main.events') }}">Events</a></li>
+                <li class="breadcrumb-item active">{{ event.title }}</li>
+            </ol>
+        </nav>
+        
+        <div class="card mb-4">
+            {% if event.image_url %}
+                <img src="{{ event.image_url }}" class="card-img-top" alt="{{ event.title }}">
+            {% endif %}
+            <div class="card-body">
+                <h1 class="card-title">{{ event.title }}</h1>
+                
+                <div class="mb-3">
+                    <span class="badge bg-primary">{{ event.event_type }}</span>
+                    {% if event.is_upcoming %}
+                        <span class="badge bg-success">Upcoming</span>
+                    {% elif event.is_ongoing %}
+                        <span class="badge bg-warning text-dark">Ongoing</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Past</span>
+                    {% endif %}
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p><i class="fas fa-calendar-alt"></i> <strong>Date:</strong> {{ event.start_time.strftime('%B %d, %Y') }}</p>
+                        <p><i class="fas fa-clock"></i> <strong>Time:</strong> {{ event.start_time.strftime('%H:%M') }} - {{ event.end_time.strftime('%H:%M') }}</p>
+                        <p><i class="fas fa-map-marker-alt"></i> <strong>Location:</strong> {{ event.location }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><i class="fas fa-university"></i> <strong>College:</strong> {{ event.college.name }}</p>
+                        <p><i class="fas fa-users"></i> <strong>Capacity:</strong> {{ event.registration_count }}/{{ event.capacity }}</p>
+                        {% if event.is_past and event.average_rating %}
+                            <p><i class="fas fa-star"></i> <strong>Rating:</strong> {{ event.average_rating|round(1) }}/5 ({{ event.feedback_count }} reviews)</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <h5>Description</h5>
+                <p class="card-text">{{ event.description }}</p>
+                
+                {% if event.is_upcoming or event.is_ongoing %}
+                    <div class="mt-4">
+                        {% if current_user.is_authenticated %}
+                            {% if user_registration %}
+                                {% if user_registration.status == 'confirmed' %}
+                                    <div class="alert alert-success">
+                                        <i class="fas fa-check-circle"></i> You are registered for this event.
+                                    </div>
+                                    <form action="{{ url_for('main.cancel_registration', event_id=event.id) }}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to cancel your registration?')">
+                                            <i class="fas fa-times-circle"></i> Cancel Registration
+                                        </button>
+                                    </form>
+                                    
+                                    {% if event.is_ongoing %}
+                                        {% if user_attendance %}
+                                            <div class="alert alert-info mt-3">
+                                                <i class="fas fa-check-double"></i> You have marked your attendance for this event at {{ user_attendance.check_in_time.strftime('%H:%M') }}.
+                                            </div>
+                                        {% else %}
+                                            <form action="{{ url_for('main.mark_attendance', event_id=event.id) }}" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-success">
+                                                    <i class="fas fa-clipboard-check"></i> Mark Attendance
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    {% endif %}
+                                {% elif user_registration.status == 'waitlisted' %}
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-hourglass-half"></i> You are on the waitlist for this event.
+                                    </div>
+                                    <form action="{{ url_for('main.cancel_registration', event_id=event.id) }}" method="post">
+                                        <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to cancel your waitlist position?')">
+                                            <i class="fas fa-times-circle"></i> Cancel Waitlist
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            {% else %}
+                                {% if event.is_full %}
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-triangle"></i> This event is at full capacity. You can join the waitlist.
+                                    </div>
+                                    <form action="{{ url_for('main.register_event', event_id=event.id) }}" method="post">
+                                        <button type="submit" class="btn btn-warning">
+                                            <i class="fas fa-list-ol"></i> Join Waitlist
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <form action="{{ url_for('main.register_event', event_id=event.id) }}" method="post">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-user-plus"></i> Register for Event
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            {% endif %}
+                        {% else %}
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> Please <a href="{{ url_for('auth.login', next=request.path) }}">login</a> to register for this event.
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                
+                {% if event.is_past and current_user.is_authenticated and user_attendance %}
+                    <div class="mt-4">
+                        <h5>Your Feedback</h5>
+                        {% if user_feedback %}
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label>Rating:</label>
+                                        <div>
+                                            {% for i in range(1, 6) %}
+                                                {% if i <= user_feedback.rating %}
+                                                    <i class="fas fa-star text-warning"></i>
+                                                {% else %}
+                                                    <i class="far fa-star text-warning"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label>Comment:</label>
+                                        <p>{{ user_feedback.comment }}</p>
+                                    </div>
+                                    <small class="text-muted">Submitted on {{ user_feedback.submitted_at.strftime('%B %d, %Y') }}</small>
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#feedbackModal">
+                                        Edit Feedback
+                                    </button>
+                                </div>
+                            </div>
+                        {% else %}
+                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#feedbackModal">
+                                <i class="fas fa-comment"></i> Submit Feedback
+                            </button>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Feedback Modal -->
+                    <div class="modal fade" id="feedbackModal" tabindex="-1" aria-labelledby="feedbackModalLabel" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form action="{{ url_for('main.submit_feedback', event_id=event.id) }}" method="post">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="feedbackModalLabel">Event Feedback</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label for="rating" class="form-label">Rating</label>
+                                            <div class="rating">
+                                                {% for i in range(1, 6) %}
+                                                    <div class="form-check form-check-inline">
+                                                        <input class="form-check-input" type="radio" name="rating" id="rating{{ i }}" value="{{ i }}" {% if user_feedback and user_feedback.rating == i %}checked{% endif %} required>
+                                                        <label class="form-check-label" for="rating{{ i }}">{{ i }}</label>
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="comment" class="form-label">Comment</label>
+                                            <textarea class="form-control" id="comment" name="comment" rows="3">{{ user_feedback.comment if user_feedback else '' }}</textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        <button type="submit" class="btn btn-primary">Submit Feedback</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Event Details</h5>
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Status</span>
+                    <span>
+                        {% if event.is_upcoming %}
+                            <span class="badge bg-success">Upcoming</span>
+                        {% elif event.is_ongoing %}
+                            <span class="badge bg-warning text-dark">Ongoing</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Past</span>
+                        {% endif %}
+                    </span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Date</span>
+                    <span>{{ event.start_time.strftime('%B %d, %Y') }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Time</span>
+                    <span>{{ event.start_time.strftime('%H:%M') }} - {{ event.end_time.strftime('%H:%M') }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Location</span>
+                    <span>{{ event.location }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>College</span>
+                    <span>{{ event.college.name }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Type</span>
+                    <span>{{ event.event_type }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Capacity</span>
+                    <span>{{ event.registration_count }}/{{ event.capacity }}</span>
+                </li>
+                {% if event.is_past %}
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Attendance</span>
+                        <span>{{ event.attendance_count }}</span>
+                    </li>
+                    {% if event.average_rating %}
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>Rating</span>
+                            <span>
+                                {{ event.average_rating|round(1) }}/5
+                                {% for i in range(1, 6) %}
+                                    {% if i <= event.average_rating|round(0, 'common') %}
+                                        <i class="fas fa-star text-warning small"></i>
+                                    {% else %}
+                                        <i class="far fa-star text-warning small"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </span>
+                        </li>
+                    {% endif %}
+                {% endif %}
+            </ul>
+        </div>
+        
+        {% if event.organizer %}
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Organizer</h5>
+                </div>
+                <div class="card-body">
+                    <h6>{{ event.organizer.first_name }} {{ event.organizer.last_name }}</h6>
+                    <p class="mb-0"><i class="fas fa-envelope"></i> {{ event.organizer.email }}</p>
+                </div>
+            </div>
+        {% endif %}
+        
+        {% if similar_events %}
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Similar Events</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for similar_event in similar_events %}
+                        <a href="{{ url_for('main.event_details', event_id=similar_event.id) }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ similar_event.title }}</h6>
+                                <small>{{ similar_event.start_time.strftime('%b %d') }}</small>
+                            </div>
+                            <small class="text-muted">{{ similar_event.location }}</small>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

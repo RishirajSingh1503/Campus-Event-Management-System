@@ -1,0 +1,240 @@
+{% extends "layout.html" %}
+
+{% block title %}Manage Events{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3">Event Management</h1>
+        <a href="{{ url_for('admin.create_event') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Create New Event
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Filters</h6>
+        </div>
+        <div class="card-body">
+            <form id="event-filter-form" method="GET" action="{{ url_for('admin.events') }}">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label for="event_type">Event Type</label>
+                        <select class="form-select" id="event_type" name="event_type">
+                            <option value="">All Types</option>
+                            <option value="workshop" {% if request.args.get('event_type') == 'workshop' %}selected{% endif %}>Workshop</option>
+                            <option value="seminar" {% if request.args.get('event_type') == 'seminar' %}selected{% endif %}>Seminar</option>
+                            <option value="conference" {% if request.args.get('event_type') == 'conference' %}selected{% endif %}>Conference</option>
+                            <option value="cultural" {% if request.args.get('event_type') == 'cultural' %}selected{% endif %}>Cultural</option>
+                            <option value="sports" {% if request.args.get('event_type') == 'sports' %}selected{% endif %}>Sports</option>
+                            <option value="technical" {% if request.args.get('event_type') == 'technical' %}selected{% endif %}>Technical</option>
+                            <option value="other" {% if request.args.get('event_type') == 'other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="status">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="">All Statuses</option>
+                            <option value="upcoming" {% if request.args.get('status') == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                            <option value="ongoing" {% if request.args.get('status') == 'ongoing' %}selected{% endif %}>Ongoing</option>
+                            <option value="completed" {% if request.args.get('status') == 'completed' %}selected{% endif %}>Completed</option>
+                            <option value="cancelled" {% if request.args.get('status') == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="college_id">College</label>
+                        <select class="form-select" id="college_id" name="college_id">
+                            <option value="">All Colleges</option>
+                            {% for college in colleges %}
+                            <option value="{{ college.id }}" {% if request.args.get('college_id')|int == college.id %}selected{% endif %}>{{ college.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="search">Search</label>
+                        <input type="text" class="form-control" id="search" name="search" placeholder="Search by title or description" value="{{ request.args.get('search', '') }}">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label for="start_date">Start Date</label>
+                        <input type="date" class="form-control datepicker" id="start_date" name="start_date" value="{{ request.args.get('start_date', '') }}">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="end_date">End Date</label>
+                        <input type="date" class="form-control datepicker" id="end_date" name="end_date" value="{{ request.args.get('end_date', '') }}">
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end mb-3">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="fas fa-filter"></i> Apply Filters
+                        </button>
+                        <a href="{{ url_for('admin.events') }}" class="btn btn-secondary">
+                            <i class="fas fa-sync"></i> Reset
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Events Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">Events</h6>
+            <div class="dropdown">
+                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-download"></i> Export
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="exportDropdown">
+                    <li><a class="dropdown-item" href="{{ url_for('admin.export_events', format='csv') }}">CSV</a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('admin.export_events', format='excel') }}">Excel</a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('admin.export_events', format='pdf') }}">PDF</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="eventsTable" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Type</th>
+                            <th>Date & Time</th>
+                            <th>Location</th>
+                            <th>College</th>
+                            <th>Status</th>
+                            <th>Registrations</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in events %}
+                        <tr id="event-{{ event.id }}">
+                            <td>{{ event.id }}</td>
+                            <td>
+                                <a href="{{ url_for('main.event_details', event_id=event.id) }}" target="_blank">{{ event.title }}</a>
+                            </td>
+                            <td>
+                                <span class="badge bg-{{ event.type | event_type_color }}">{{ event.type | title }}</span>
+                            </td>
+                            <td>
+                                {{ event.date.strftime('%b %d, %Y') }}<br>
+                                {{ event.start_time.strftime('%I:%M %p') }} - {{ event.end_time.strftime('%I:%M %p') }}
+                            </td>
+                            <td>{{ event.location }}</td>
+                            <td>{{ event.college.name }}</td>
+                            <td>
+                                <span class="badge bg-{{ event.status | event_status_color }}">{{ event.status | title }}</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                        {% set percentage = (event.registrations|length / event.capacity * 100)|int if event.capacity > 0 else 0 %}
+                                        <div class="progress-bar bg-{{ 'success' if percentage < 80 else 'warning' if percentage < 100 else 'danger' }}" role="progressbar" style="width: {{ percentage }}%" aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <span class="small">{{ event.registrations|length }}/{{ event.capacity }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{{ url_for('admin.edit_event', event_id=event.id) }}" class="btn btn-sm btn-primary" data-bs-toggle="tooltip" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{{ url_for('admin.event_registrations', event_id=event.id) }}" class="btn btn-sm btn-info" data-bs-toggle="tooltip" title="Registrations">
+                                        <i class="fas fa-users"></i>
+                                    </a>
+                                    <a href="{{ url_for('admin.event_attendance', event_id=event.id) }}" class="btn btn-sm btn-success" data-bs-toggle="tooltip" title="Attendance">
+                                        <i class="fas fa-clipboard-check"></i>
+                                    </a>
+                                    <a href="{{ url_for('admin.event_feedback', event_id=event.id) }}" class="btn btn-sm btn-warning" data-bs-toggle="tooltip" title="Feedback">
+                                        <i class="fas fa-comment-dots"></i>
+                                    </a>
+                                    <button class="btn btn-sm btn-danger delete-event-btn" data-event-id="{{ event.id }}" data-bs-toggle="tooltip" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center">No events found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if pagination %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.events', page=pagination.prev_num, **request.args) }}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <a class="page-link" href="#" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page in pagination.iter_pages() %}
+                        {% if page %}
+                            {% if page != pagination.page %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.events', page=page, **request.args) }}">{{ page }}</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page }}</span>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.events', page=pagination.next_num, **request.args) }}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <a class="page-link" href="#" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize DataTable if available
+        if ($.fn.DataTable) {
+            $('#eventsTable').DataTable({
+                "paging": false,  // We're using Flask-SQLAlchemy pagination
+                "ordering": true,
+                "info": false,
+                "searching": false  // We're using our own search form
+            });
+        }
+    });
+</script>
+{% endblock %}

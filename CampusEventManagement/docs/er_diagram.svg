@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800" viewBox="0 0 1000 800">
+  <!-- Styles -->
+  <style>
+    .entity {
+      fill: #f5f5f5;
+      stroke: #333;
+      stroke-width: 2;
+    }
+    .entity-title {
+      fill: #333;
+      font-family: Arial, sans-serif;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    .entity-attribute {
+      fill: #333;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+    }
+    .primary-key {
+      font-weight: bold;
+      text-decoration: underline;
+    }
+    .relationship {
+      stroke: #333;
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .cardinality {
+      fill: #333;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+    }
+  </style>
+
+  <!-- User Entity -->
+  <rect x="50" y="50" width="180" height="220" rx="5" class="entity" />
+  <text x="140" y="75" text-anchor="middle" class="entity-title">User</text>
+  <line x1="50" y1="85" x2="230" y2="85" stroke="#333" stroke-width="1" />
+  <text x="60" y="105" class="entity-attribute primary-key">id: Integer PK</text>
+  <text x="60" y="125" class="entity-attribute">username: String</text>
+  <text x="60" y="145" class="entity-attribute">email: String</text>
+  <text x="60" y="165" class="entity-attribute">password_hash: String</text>
+  <text x="60" y="185" class="entity-attribute">first_name: String</text>
+  <text x="60" y="205" class="entity-attribute">last_name: String</text>
+  <text x="60" y="225" class="entity-attribute">college_id: Integer FK</text>
+  <text x="60" y="245" class="entity-attribute">role: String</text>
+  <text x="60" y="265" class="entity-attribute">created_at: DateTime</text>
+
+  <!-- College Entity -->
+  <rect x="50" y="350" width="180" height="160" rx="5" class="entity" />
+  <text x="140" y="375" text-anchor="middle" class="entity-title">College</text>
+  <line x1="50" y1="385" x2="230" y2="385" stroke="#333" stroke-width="1" />
+  <text x="60" y="405" class="entity-attribute primary-key">id: Integer PK</text>
+  <text x="60" y="425" class="entity-attribute">name: String</text>
+  <text x="60" y="445" class="entity-attribute">address: String</text>
+  <text x="60" y="465" class="entity-attribute">city: String</text>
+  <text x="60" y="485" class="entity-attribute">state: String</text>
+  <text x="60" y="505" class="entity-attribute">country: String</text>
+
+  <!-- Event Entity -->
+  <rect x="400" y="50" width="180" height="260" rx="5" class="entity" />
+  <text x="490" y="75" text-anchor="middle" class="entity-title">Event</text>
+  <line x1="400" y1="85" x2="580" y2="85" stroke="#333" stroke-width="1" />
+  <text x="410" y="105" class="entity-attribute primary-key">id: Integer PK</text>
+  <text x="410" y="125" class="entity-attribute">title: String</text>
+  <text x="410" y="145" class="entity-attribute">description: Text</text>
+  <text x="410" y="165" class="entity-attribute">location: String</text>
+  <text x="410" y="185" class="entity-attribute">start_time: DateTime</text>
+  <text x="410" y="205" class="entity-attribute">end_time: DateTime</text>
+  <text x="410" y="225" class="entity-attribute">event_type: String</text>
+  <text x="410" y="245" class="entity-attribute">capacity: Integer</text>
+  <text x="410" y="265" class="entity-attribute">image_url: String</text>
+  <text x="410" y="285" class="entity-attribute">organizer_id: Integer FK</text>
+  <text x="410" y="305" class="entity-attribute">college_id: Integer FK</text>
+
+  <!-- Registration Entity -->
+  <rect x="400" y="350" width="180" height="140" rx="5" class="entity" />
+  <text x="490" y="375" text-anchor="middle" class="entity-title">Registration</text>
+  <line x1="400" y1="385" x2="580" y2="385" stroke="#333" stroke-width="1" />
+  <text x="410" y="405" class="entity-attribute primary-key">id: Integer PK</text>
+  <text x="410" y="425" class="entity-attribute">user_id: Integer FK</text>
+  <text x="410" y="445" class="entity-attribute">event_id: Integer FK</text>
+  <text x="410" y="465" class="entity-attribute">registration_time: DateTime</text>
+  <text x="410" y="485" class="entity-attribute">status: String</text>
+
+  <!-- Attendance Entity -->
+  <rect x="750" y="50" width="180" height="180" rx="5" class="entity" />
+  <text x="840" y="75" text-anchor="middle" class="entity-title">Attendance</text>
+  <line x1="750" y1="85" x2="930" y2="85" stroke="#333" stroke-width="1" />
+  <text x="760" y="105" class="entity-attribute primary-key">id: Integer PK</text>
+  <text x="760" y="125" class="entity-attribute">user_id: Integer FK</text>
+  <text x="760" y="145" class="entity-attribute">event_id: Integer FK</text>
+  <text x="760" y="165" class="entity-attribute">check_in_time: DateTime</text>
+  <text x="760" y="185" class="entity-attribute">check_out_time: DateTime</text>
+  <text x="760" y="205" class="entity-attribute">verification_method: String</text>
+  <text x="760" y="225" class="entity-attribute">verified_by: Integer FK</text>
+
+  <!-- Feedback Entity -->
+  <rect x="750" y="350" width="180" height="160" rx="5" class="entity" />
+  <text x="840" y="375" text-anchor="middle" class="entity-title">Feedback</text>
+  <line x1="750" y1="385" x2="930" y2="385" stroke="#333" stroke-width="1" />
+  <text x="760" y="405" class="entity-attribute primary-key">id: Integer PK</text>
+  <text x="760" y="425" class="entity-attribute">user_id: Integer FK</text>
+  <text x="760" y="445" class="entity-attribute">event_id: Integer FK</text>
+  <text x="760" y="465" class="entity-attribute">rating: Integer</text>
+  <text x="760" y="485" class="entity-attribute">comment: Text</text>
+  <text x="760" y="505" class="entity-attribute">submitted_at: DateTime</text>
+
+  <!-- Relationships -->
+  <!-- User to College -->
+  <path d="M140,270 L140,350" class="relationship" />
+  <text x="150" y="310" class="cardinality">N</text>
+  <text x="120" y="340" class="cardinality">1</text>
+
+  <!-- User to Event (organizer) -->
+  <path d="M230,160 L400,160" class="relationship" />
+  <text x="240" y="150" class="cardinality">1</text>
+  <text x="390" y="150" class="cardinality">N</text>
+
+  <!-- College to Event -->
+  <path d="M230,400 C300,400 300,305 400,305" class="relationship" />
+  <text x="240" y="390" class="cardinality">1</text>
+  <text x="390" y="295" class="cardinality">N</text>
+
+  <!-- User to Registration -->
+  <path d="M140,270 C140,320 300,425 400,425" class="relationship" />
+  <text x="150" y="290" class="cardinality">1</text>
+  <text x="390" y="415" class="cardinality">N</text>
+
+  <!-- Event to Registration -->
+  <path d="M490,310 L490,350" class="relationship" />
+  <text x="500" y="330" class="cardinality">1</text>
+  <text x="470" y="340" class="cardinality">N</text>
+
+  <!-- User to Attendance -->
+  <path d="M230,125 C300,125 700,125 750,125" class="relationship" />
+  <text x="240" y="115" class="cardinality">1</text>
+  <text x="740" y="115" class="cardinality">N</text>
+
+  <!-- Event to Attendance -->
+  <path d="M580,145 L750,145" class="relationship" />
+  <text x="590" y="135" class="cardinality">1</text>
+  <text x="740" y="135" class="cardinality">N</text>
+
+  <!-- User to Feedback -->
+  <path d="M140,270 C140,550 700,425 750,425" class="relationship" />
+  <text x="150" y="530" class="cardinality">1</text>
+  <text x="740" y="415" class="cardinality">N</text>
+
+  <!-- Event to Feedback -->
+  <path d="M490,310 C490,550 700,445 750,445" class="relationship" />
+  <text x="500" y="530" class="cardinality">1</text>
+  <text x="740" y="435" class="cardinality">N</text>
+
+  <!-- User to Attendance (verified_by) -->
+  <path d="M230,200 C300,200 700,225 750,225" class="relationship" stroke-dasharray="5,5" />
+  <text x="240" y="190" class="cardinality">1</text>
+  <text x="740" y="215" class="cardinality">N</text>
+
+  <!-- Legend -->
+  <rect x="50" y="600" width="180" height="80" rx="5" class="entity" />
+  <text x="140" y="625" text-anchor="middle" class="entity-title">Legend</text>
+  <line x1="50" y1="635" x2="230" y2="635" stroke="#333" stroke-width="1" />
+  <text x="60" y="655" class="entity-attribute">PK - Primary Key</text>
+  <text x="60" y="675" class="entity-attribute">FK - Foreign Key</text>
+  <line x1="60" y1="695" x2="120" y2="695" class="relationship" />
+  <text x="130" y="695" class="entity-attribute">Relationship</text>
+  <line x1="60" y1="715" x2="120" y2="715" class="relationship" stroke-dasharray="5,5" />
+  <text x="130" y="715" class="entity-attribute">Optional Relationship</text>
+</svg>

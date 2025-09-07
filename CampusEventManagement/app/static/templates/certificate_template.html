@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate of Participation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@700&display=swap');
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Montserrat', sans-serif;
+            background-color: #ffffff;
+            color: #333333;
+        }
+        
+        .certificate-container {
+            width: 1000px;
+            height: 700px;
+            margin: 0 auto;
+            position: relative;
+            background-color: #ffffff;
+            border: 20px solid #1a5276;
+            box-sizing: border-box;
+            padding: 50px;
+            overflow: hidden;
+        }
+        
+        .certificate-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .certificate-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 48px;
+            color: #1a5276;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+        }
+        
+        .certificate-subtitle {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 50px;
+        }
+        
+        .recipient-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 36px;
+            text-align: center;
+            margin: 30px 0;
+            color: #1a5276;
+            border-bottom: 2px solid #1a5276;
+            padding-bottom: 10px;
+            display: inline-block;
+        }
+        
+        .certificate-text {
+            text-align: center;
+            font-size: 20px;
+            line-height: 1.6;
+            margin: 30px 0;
+        }
+        
+        .certificate-footer {
+            position: absolute;
+            bottom: 50px;
+            left: 50px;
+            right: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+        
+        .signature-container {
+            text-align: center;
+            margin: 0 20px;
+        }
+        
+        .signature-line {
+            width: 200px;
+            border-bottom: 2px solid #333;
+            margin-bottom: 10px;
+        }
+        
+        .signature-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .signature-title {
+            font-size: 14px;
+            color: #555;
+        }
+        
+        .certificate-seal {
+            position: absolute;
+            bottom: 50px;
+            right: 50px;
+            width: 120px;
+            height: 120px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="%231a5276" stroke-width="5"/><circle cx="60" cy="60" r="40" fill="none" stroke="%231a5276" stroke-width="2"/><text x="60" y="65" font-family="Arial" font-size="12" text-anchor="middle" fill="%231a5276">OFFICIAL SEAL</text></svg>');
+            background-repeat: no-repeat;
+            opacity: 0.8;
+        }
+        
+        .certificate-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.05;
+            z-index: -1;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><path d="M20,20 L180,20 L180,180 L20,180 Z" fill="none" stroke="%231a5276" stroke-width="2"/></svg>');
+            background-repeat: repeat;
+        }
+        
+        .certificate-date {
+            text-align: center;
+            font-size: 16px;
+            margin-top: 40px;
+            font-style: italic;
+        }
+        
+        /* Custom CSS can be added below */
+        {{custom_css}}
+    </style>
+</head>
+<body>
+    <div class="certificate-container">
+        <div class="certificate-background"></div>
+        
+        <div class="certificate-header">
+            <div class="certificate-title">Certificate of Participation</div>
+            <div class="certificate-subtitle">This is to certify that</div>
+        </div>
+        
+        <div style="text-align: center;">
+            <div class="recipient-name">{{name}}</div>
+            
+            <div class="certificate-text">
+                has successfully participated in the event<br>
+                <strong>"{{event_title}}"</strong><br>
+                organized by {{college}}
+            </div>
+            
+            <div class="certificate-date">{{date}}</div>
+        </div>
+        
+        <div class="certificate-footer">
+            <div class="signature-container">
+                <div class="signature-line"></div>
+                <div class="signature-name">Event Organizer</div>
+                <div class="signature-title">Position</div>
+            </div>
+            
+            <div class="signature-container">
+                <div class="signature-line"></div>
+                <div class="signature-name">College Dean</div>
+                <div class="signature-title">College Authority</div>
+            </div>
+        </div>
+        
+        <div class="certificate-seal"></div>
+    </div>
+</body>
+</html>

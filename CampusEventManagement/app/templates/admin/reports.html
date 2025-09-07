@@ -1,0 +1,993 @@
+{% extends "layout.html" %}
+
+{% block title %}Reports & Analytics{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Reports & Analytics</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Report Filters -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Report Filters</h6>
+        </div>
+        <div class="card-body">
+            <form id="report-filters" method="GET" action="{{ url_for('admin.reports') }}">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label for="report_type" class="form-label">Report Type</label>
+                        <select class="form-select" id="report_type" name="report_type">
+                            <option value="event_popularity" {% if report_type == 'event_popularity' %}selected{% endif %}>Event Popularity</option>
+                            <option value="student_participation" {% if report_type == 'student_participation' %}selected{% endif %}>Student Participation</option>
+                            <option value="average_feedback" {% if report_type == 'average_feedback' %}selected{% endif %}>Average Feedback</option>
+                            <option value="top_active_students" {% if report_type == 'top_active_students' %}selected{% endif %}>Top Active Students</option>
+                            <option value="events_by_type" {% if report_type == 'events_by_type' %}selected{% endif %}>Events by Type</option>
+                            <option value="college_participation" {% if report_type == 'college_participation' %}selected{% endif %}>College Participation</option>
+                            <option value="monthly_event_stats" {% if report_type == 'monthly_event_stats' %}selected{% endif %}>Monthly Event Statistics</option>
+                            <option value="event_attendance_timeline" {% if report_type == 'event_attendance_timeline' %}selected{% endif %}>Event Attendance Timeline</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="date_range" class="form-label">Date Range</label>
+                        <select class="form-select" id="date_range" name="date_range">
+                            <option value="last_7_days" {% if date_range == 'last_7_days' %}selected{% endif %}>Last 7 Days</option>
+                            <option value="last_30_days" {% if date_range == 'last_30_days' %}selected{% endif %}>Last 30 Days</option>
+                            <option value="last_90_days" {% if date_range == 'last_90_days' %}selected{% endif %}>Last 90 Days</option>
+                            <option value="last_year" {% if date_range == 'last_year' %}selected{% endif %}>Last Year</option>
+                            <option value="all_time" {% if date_range == 'all_time' %}selected{% endif %}>All Time</option>
+                            <option value="custom" {% if date_range == 'custom' %}selected{% endif %}>Custom Range</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3 custom-date-range {% if date_range != 'custom' %}d-none{% endif %}">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" value="{{ start_date }}">
+                    </div>
+                    <div class="col-md-3 mb-3 custom-date-range {% if date_range != 'custom' %}d-none{% endif %}">
+                        <label for="end_date" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date }}">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="college_id" class="form-label">College</label>
+                        <select class="form-select" id="college_id" name="college_id">
+                            <option value="">All Colleges</option>
+                            {% for college in colleges %}
+                            <option value="{{ college.id }}" {% if college_id == college.id %}selected{% endif %}>{{ college.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="event_type" class="form-label">Event Type</label>
+                        <select class="form-select" id="event_type" name="event_type">
+                            <option value="">All Types</option>
+                            <option value="workshop" {% if event_type == 'workshop' %}selected{% endif %}>Workshop</option>
+                            <option value="seminar" {% if event_type == 'seminar' %}selected{% endif %}>Seminar</option>
+                            <option value="conference" {% if event_type == 'conference' %}selected{% endif %}>Conference</option>
+                            <option value="cultural" {% if event_type == 'cultural' %}selected{% endif %}>Cultural</option>
+                            <option value="sports" {% if event_type == 'sports' %}selected{% endif %}>Sports</option>
+                            <option value="technical" {% if event_type == 'technical' %}selected{% endif %}>Technical</option>
+                            <option value="other" {% if event_type == 'other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="limit" class="form-label">Result Limit</label>
+                        <select class="form-select" id="limit" name="limit">
+                            <option value="5" {% if limit == 5 %}selected{% endif %}>Top 5</option>
+                            <option value="10" {% if limit == 10 %}selected{% endif %}>Top 10</option>
+                            <option value="20" {% if limit == 20 %}selected{% endif %}>Top 20</option>
+                            <option value="50" {% if limit == 50 %}selected{% endif %}>Top 50</option>
+                            <option value="100" {% if limit == 100 %}selected{% endif %}>Top 100</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-filter me-1"></i> Apply Filters
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Results -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">{{ report_title }}</h6>
+            <div class="btn-group">
+                <button class="btn btn-sm btn-outline-secondary" id="print-report">
+                    <i class="fas fa-print me-1"></i> Print
+                </button>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-download me-1"></i> Export
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="exportDropdown">
+                        <li><a class="dropdown-item" href="{{ url_for('admin.export_report', report_type=report_type, format='csv') }}{{ query_params }}">CSV</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('admin.export_report', report_type=report_type, format='excel') }}{{ query_params }}">Excel</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('admin.export_report', report_type=report_type, format='pdf') }}{{ query_params }}">PDF</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="report-container">
+                {% if report_type == 'event_popularity' %}
+                    <div class="chart-container" style="position: relative; height:400px;">
+                        <canvas id="eventPopularityChart"></canvas>
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Event</th>
+                                    <th>Type</th>
+                                    <th>Date</th>
+                                    <th>College</th>
+                                    <th>Registrations</th>
+                                    <th>Attendance</th>
+                                    <th>Attendance Rate</th>
+                                    <th>Avg. Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for event in report_data %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>
+                                        <a href="{{ url_for('admin.event_details', event_id=event.id) }}">
+                                            {{ event.title }}
+                                        </a>
+                                    </td>
+                                    <td><span class="badge bg-{{ event.type | event_type_color }}">{{ event.type | title }}</span></td>
+                                    <td>{{ event.date.strftime('%b %d, %Y') }}</td>
+                                    <td>{{ event.college_name }}</td>
+                                    <td>{{ event.registration_count }}</td>
+                                    <td>{{ event.attendance_count }}</td>
+                                    <td>
+                                        {% set attendance_rate = (event.attendance_count / event.registration_count * 100)|int if event.registration_count > 0 else 0 %}
+                                        <div class="progress" style="height: 5px;">
+                                            <div class="progress-bar bg-{{ 'success' if attendance_rate >= 75 else 'warning' if attendance_rate >= 50 else 'danger' }}" role="progressbar" style="width: {{ attendance_rate }}%" aria-valuenow="{{ attendance_rate }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <small>{{ attendance_rate }}%</small>
+                                    </td>
+                                    <td>
+                                        <div class="rating-stars small">
+                                            {% for i in range(1, 6) %}
+                                            <i class="fas fa-star {% if i <= event.avg_rating %}text-warning{% else %}text-muted{% endif %}"></i>
+                                            {% endfor %}
+                                            <small class="ms-1">({{ event.avg_rating|round(1) }})</small>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                
+                {% elif report_type == 'student_participation' %}
+                    <div class="chart-container" style="position: relative; height:400px;">
+                        <canvas id="studentParticipationChart"></canvas>
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Student</th>
+                                    <th>College</th>
+                                    <th>Events Registered</th>
+                                    <th>Events Attended</th>
+                                    <th>Attendance Rate</th>
+                                    <th>Avg. Feedback Given</th>
+                                    <th>Last Active</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in report_data %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if student.profile_image %}
+                                            <img src="{{ student.profile_image }}" alt="{{ student.username }}" class="rounded-circle me-2" style="width: 32px; height: 32px; object-fit: cover;">
+                                            {% else %}
+                                            <div class="avatar-placeholder rounded-circle d-flex align-items-center justify-content-center bg-primary text-white me-2" style="width: 32px; height: 32px;">
+                                                <span>{{ student.first_name[0] }}{{ student.last_name[0] }}</span>
+                                            </div>
+                                            {% endif %}
+                                            <div>
+                                                <a href="{{ url_for('admin.view_user', user_id=student.id) }}">
+                                                    {{ student.first_name }} {{ student.last_name }}
+                                                </a>
+                                                <div class="small text-muted">{{ student.email }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ student.college_name }}</td>
+                                    <td>{{ student.registered_count }}</td>
+                                    <td>{{ student.attended_count }}</td>
+                                    <td>
+                                        {% set attendance_rate = (student.attended_count / student.registered_count * 100)|int if student.registered_count > 0 else 0 %}
+                                        <div class="progress" style="height: 5px;">
+                                            <div class="progress-bar bg-{{ 'success' if attendance_rate >= 75 else 'warning' if attendance_rate >= 50 else 'danger' }}" role="progressbar" style="width: {{ attendance_rate }}%" aria-valuenow="{{ attendance_rate }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <small>{{ attendance_rate }}%</small>
+                                    </td>
+                                    <td>
+                                        <div class="rating-stars small">
+                                            {% for i in range(1, 6) %}
+                                            <i class="fas fa-star {% if i <= student.avg_feedback %}text-warning{% else %}text-muted{% endif %}"></i>
+                                            {% endfor %}
+                                            <small class="ms-1">({{ student.avg_feedback|round(1) }})</small>
+                                        </div>
+                                    </td>
+                                    <td>{{ student.last_active.strftime('%b %d, %Y') }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                
+                {% elif report_type == 'average_feedback' %}
+                    <div class="chart-container" style="position: relative; height:400px;">
+                        <canvas id="averageFeedbackChart"></canvas>
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Event</th>
+                                    <th>Type</th>
+                                    <th>Date</th>
+                                    <th>College</th>
+                                    <th>Attendance</th>
+                                    <th>Feedback Count</th>
+                                    <th>Avg. Rating</th>
+                                    <th>Rating Distribution</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for event in report_data %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>
+                                        <a href="{{ url_for('admin.event_details', event_id=event.id) }}">
+                                            {{ event.title }}
+                                        </a>
+                                    </td>
+                                    <td><span class="badge bg-{{ event.type | event_type_color }}">{{ event.type | title }}</span></td>
+                                    <td>{{ event.date.strftime('%b %d, %Y') }}</td>
+                                    <td>{{ event.college_name }}</td>
+                                    <td>{{ event.attendance_count }}</td>
+                                    <td>{{ event.feedback_count }}</td>
+                                    <td>
+                                        <div class="rating-stars">
+                                            {% for i in range(1, 6) %}
+                                            <i class="fas fa-star {% if i <= event.avg_rating %}text-warning{% else %}text-muted{% endif %}"></i>
+                                            {% endfor %}
+                                            <small class="ms-1">({{ event.avg_rating|round(1) }})</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="rating-distribution">
+                                            {% for i in range(5, 0, -1) %}
+                                            <div class="d-flex align-items-center small mb-1">
+                                                <div class="me-2" style="width: 10px;">{{ i }}</div>
+                                                <div class="progress flex-grow-1" style="height: 5px;">
+                                                    {% set percentage = (event.rating_distribution[i] / event.feedback_count * 100)|int if event.feedback_count > 0 else 0 %}
+                                                    <div class="progress-bar bg-{{ 'success' if i >= 4 else 'warning' if i >= 3 else 'danger' }}" role="progressbar" style="width: {{ percentage }}%" aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                                </div>
+                                                <div class="ms-2" style="width: 30px;">{{ event.rating_distribution[i] }}</div>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                
+                {% elif report_type == 'top_active_students' %}
+                    <div class="row">
+                        {% for student in report_data[:3] %}
+                        <div class="col-md-4 mb-4">
+                            <div class="card shadow h-100">
+                                <div class="card-body text-center">
+                                    <div class="position-relative mb-3">
+                                        {% if student.profile_image %}
+                                        <img src="{{ student.profile_image }}" alt="{{ student.username }}" class="rounded-circle" style="width: 100px; height: 100px; object-fit: cover;">
+                                        {% else %}
+                                        <div class="avatar-placeholder rounded-circle d-flex align-items-center justify-content-center bg-primary text-white mx-auto" style="width: 100px; height: 100px;">
+                                            <span style="font-size: 2rem;">{{ student.first_name[0] }}{{ student.last_name[0] }}</span>
+                                        </div>
+                                        {% endif %}
+                                        <div class="position-absolute top-0 start-100 translate-middle">
+                                            <span class="badge rounded-pill bg-{{ 'warning' if loop.index == 1 else 'secondary' }}" style="font-size: 1.2rem;">
+                                                {% if loop.index == 1 %}
+                                                <i class="fas fa-trophy"></i>
+                                                {% else %}
+                                                #{{ loop.index }}
+                                                {% endif %}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <h5 class="card-title">{{ student.first_name }} {{ student.last_name }}</h5>
+                                    <p class="text-muted">{{ student.college_name }}</p>
+                                    <div class="row text-center mb-3">
+                                        <div class="col-4">
+                                            <div class="h4 mb-0">{{ student.registered_count }}</div>
+                                            <div class="small text-muted">Registered</div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="h4 mb-0">{{ student.attended_count }}</div>
+                                            <div class="small text-muted">Attended</div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="h4 mb-0">{{ student.feedback_count }}</div>
+                                            <div class="small text-muted">Feedbacks</div>
+                                        </div>
+                                    </div>
+                                    <a href="{{ url_for('admin.view_user', user_id=student.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-user me-1"></i> View Profile
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Student</th>
+                                    <th>College</th>
+                                    <th>Events Registered</th>
+                                    <th>Events Attended</th>
+                                    <th>Feedback Given</th>
+                                    <th>Activity Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in report_data %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if student.profile_image %}
+                                            <img src="{{ student.profile_image }}" alt="{{ student.username }}" class="rounded-circle me-2" style="width: 32px; height: 32px; object-fit: cover;">
+                                            {% else %}
+                                            <div class="avatar-placeholder rounded-circle d-flex align-items-center justify-content-center bg-primary text-white me-2" style="width: 32px; height: 32px;">
+                                                <span>{{ student.first_name[0] }}{{ student.last_name[0] }}</span>
+                                            </div>
+                                            {% endif %}
+                                            <div>
+                                                <a href="{{ url_for('admin.view_user', user_id=student.id) }}">
+                                                    {{ student.first_name }} {{ student.last_name }}
+                                                </a>
+                                                <div class="small text-muted">{{ student.email }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ student.college_name }}</td>
+                                    <td>{{ student.registered_count }}</td>
+                                    <td>{{ student.attended_count }}</td>
+                                    <td>{{ student.feedback_count }}</td>
+                                    <td>
+                                        <div class="progress" style="height: 5px;">
+                                            {% set max_score = report_data[0].activity_score %}
+                                            {% set percentage = (student.activity_score / max_score * 100)|int if max_score > 0 else 0 %}
+                                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ percentage }}%" aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <small>{{ student.activity_score }}</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                
+                {% elif report_type == 'events_by_type' %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="chart-container" style="position: relative; height:400px;">
+                                <canvas id="eventsByTypeChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="chart-container" style="position: relative; height:400px;">
+                                <canvas id="eventsByTypeAttendanceChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Event Type</th>
+                                    <th>Total Events</th>
+                                    <th>Total Registrations</th>
+                                    <th>Total Attendance</th>
+                                    <th>Avg. Attendance Rate</th>
+                                    <th>Avg. Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for event_type in report_data %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-{{ event_type.type | event_type_color }}">{{ event_type.type | title }}</span>
+                                    </td>
+                                    <td>{{ event_type.event_count }}</td>
+                                    <td>{{ event_type.registration_count }}</td>
+                                    <td>{{ event_type.attendance_count }}</td>
+                                    <td>
+                                        {% set attendance_rate = (event_type.attendance_count / event_type.registration_count * 100)|int if event_type.registration_count > 0 else 0 %}
+                                        <div class="progress" style="height: 5px;">
+                                            <div class="progress-bar bg-{{ 'success' if attendance_rate >= 75 else 'warning' if attendance_rate >= 50 else 'danger' }}" role="progressbar" style="width: {{ attendance_rate }}%" aria-valuenow="{{ attendance_rate }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <small>{{ attendance_rate }}%</small>
+                                    </td>
+                                    <td>
+                                        <div class="rating-stars">
+                                            {% for i in range(1, 6) %}
+                                            <i class="fas fa-star {% if i <= event_type.avg_rating %}text-warning{% else %}text-muted{% endif %}"></i>
+                                            {% endfor %}
+                                            <small class="ms-1">({{ event_type.avg_rating|round(1) }})</small>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                
+                {% elif report_type == 'college_participation' %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="chart-container" style="position: relative; height:400px;">
+                                <canvas id="collegeParticipationChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="chart-container" style="position: relative; height:400px;">
+                                <canvas id="collegeAttendanceChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>College</th>
+                                    <th>Total Students</th>
+                                    <th>Events Hosted</th>
+                                    <th>Total Registrations</th>
+                                    <th>Total Attendance</th>
+                                    <th>Avg. Attendance Rate</th>
+                                    <th>Participation Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for college in report_data %}
+                                <tr>
+                                    <td>{{ college.name }}</td>
+                                    <td>{{ college.student_count }}</td>
+                                    <td>{{ college.event_count }}</td>
+                                    <td>{{ college.registration_count }}</td>
+                                    <td>{{ college.attendance_count }}</td>
+                                    <td>
+                                        {% set attendance_rate = (college.attendance_count / college.registration_count * 100)|int if college.registration_count > 0 else 0 %}
+                                        <div class="progress" style="height: 5px;">
+                                            <div class="progress-bar bg-{{ 'success' if attendance_rate >= 75 else 'warning' if attendance_rate >= 50 else 'danger' }}" role="progressbar" style="width: {{ attendance_rate }}%" aria-valuenow="{{ attendance_rate }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <small>{{ attendance_rate }}%</small>
+                                    </td>
+                                    <td>
+                                        {% set participation_rate = (college.active_students / college.student_count * 100)|int if college.student_count > 0 else 0 %}
+                                        <div class="progress" style="height: 5px;">
+                                            <div class="progress-bar bg-{{ 'success' if participation_rate >= 50 else 'warning' if participation_rate >= 25 else 'danger' }}" role="progressbar" style="width: {{ participation_rate }}%" aria-valuenow="{{ participation_rate }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <small>{{ participation_rate }}%</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                
+                {% elif report_type == 'monthly_event_stats' %}
+                    <div class="chart-container" style="position: relative; height:400px;">
+                        <canvas id="monthlyEventStatsChart"></canvas>
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Total Events</th>
+                                    <th>Total Registrations</th>
+                                    <th>Total Attendance</th>
+                                    <th>Avg. Attendance Rate</th>
+                                    <th>Avg. Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for month_data in report_data %}
+                                <tr>
+                                    <td>{{ month_data.month_name }}</td>
+                                    <td>{{ month_data.event_count }}</td>
+                                    <td>{{ month_data.registration_count }}</td>
+                                    <td>{{ month_data.attendance_count }}</td>
+                                    <td>
+                                        {% set attendance_rate = (month_data.attendance_count / month_data.registration_count * 100)|int if month_data.registration_count > 0 else 0 %}
+                                        <div class="progress" style="height: 5px;">
+                                            <div class="progress-bar bg-{{ 'success' if attendance_rate >= 75 else 'warning' if attendance_rate >= 50 else 'danger' }}" role="progressbar" style="width: {{ attendance_rate }}%" aria-valuenow="{{ attendance_rate }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <small>{{ attendance_rate }}%</small>
+                                    </td>
+                                    <td>
+                                        <div class="rating-stars">
+                                            {% for i in range(1, 6) %}
+                                            <i class="fas fa-star {% if i <= month_data.avg_rating %}text-warning{% else %}text-muted{% endif %}"></i>
+                                            {% endfor %}
+                                            <small class="ms-1">({{ month_data.avg_rating|round(1) }})</small>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                
+                {% elif report_type == 'event_attendance_timeline' %}
+                    <div class="chart-container" style="position: relative; height:400px;">
+                        <canvas id="eventAttendanceTimelineChart"></canvas>
+                    </div>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Event</th>
+                                    <th>Date</th>
+                                    <th>Start Time</th>
+                                    <th>End Time</th>
+                                    <th>First Check-in</th>
+                                    <th>Last Check-in</th>
+                                    <th>Peak Check-in Time</th>
+                                    <th>Check-in Distribution</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for event in report_data %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ url_for('admin.event_details', event_id=event.id) }}">
+                                            {{ event.title }}
+                                        </a>
+                                    </td>
+                                    <td>{{ event.date.strftime('%b %d, %Y') }}</td>
+                                    <td>{{ event.start_time.strftime('%I:%M %p') }}</td>
+                                    <td>{{ event.end_time.strftime('%I:%M %p') }}</td>
+                                    <td>{{ event.first_checkin.strftime('%I:%M %p') if event.first_checkin else 'N/A' }}</td>
+                                    <td>{{ event.last_checkin.strftime('%I:%M %p') if event.last_checkin else 'N/A' }}</td>
+                                    <td>{{ event.peak_checkin.strftime('%I:%M %p') if event.peak_checkin else 'N/A' }}</td>
+                                    <td>
+                                        <div class="checkin-distribution">
+                                            <div class="progress" style="height: 20px;">
+                                                {% for segment in event.checkin_distribution %}
+                                                <div class="progress-bar bg-{{ segment.color }}" role="progressbar" style="width: {{ segment.percentage }}%" aria-valuenow="{{ segment.percentage }}" aria-valuemin="0" aria-valuemax="100" data-bs-toggle="tooltip" title="{{ segment.time_range }}: {{ segment.count }} check-ins"></div>
+                                                {% endfor %}
+                                            </div>
+                                            <div class="d-flex justify-content-between mt-1">
+                                                <small>{{ event.start_time.strftime('%I:%M %p') }}</small>
+                                                <small>{{ event.end_time.strftime('%I:%M %p') }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i> Please select a report type from the filters above.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Show/hide custom date range fields based on selection
+        const dateRangeSelect = document.getElementById('date_range');
+        const customDateFields = document.querySelectorAll('.custom-date-range');
+        
+        dateRangeSelect.addEventListener('change', function() {
+            if (this.value === 'custom') {
+                customDateFields.forEach(field => field.classList.remove('d-none'));
+            } else {
+                customDateFields.forEach(field => field.classList.add('d-none'));
+            }
+        });
+
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // Print report
+        document.getElementById('print-report').addEventListener('click', function() {
+            window.print();
+        });
+
+        // Initialize charts based on report type
+        {% if report_type == 'event_popularity' %}
+            const eventPopularityCtx = document.getElementById('eventPopularityChart').getContext('2d');
+            const eventPopularityChart = new Chart(eventPopularityCtx, {
+                type: 'bar',
+                data: {
+                    labels: {{ report_chart_data.labels|tojson }},
+                    datasets: [
+                        {
+                            label: 'Registrations',
+                            data: {{ report_chart_data.registrations|tojson }},
+                            backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Attendance',
+                            data: {{ report_chart_data.attendance|tojson }},
+                            backgroundColor: 'rgba(75, 192, 192, 0.5)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Event Popularity by Registration and Attendance'
+                        }
+                    }
+                }
+            });
+        {% endif %}
+
+        {% if report_type == 'student_participation' %}
+            const studentParticipationCtx = document.getElementById('studentParticipationChart').getContext('2d');
+            const studentParticipationChart = new Chart(studentParticipationCtx, {
+                type: 'bar',
+                data: {
+                    labels: {{ report_chart_data.labels|tojson }},
+                    datasets: [
+                        {
+                            label: 'Registered',
+                            data: {{ report_chart_data.registered|tojson }},
+                            backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Attended',
+                            data: {{ report_chart_data.attended|tojson }},
+                            backgroundColor: 'rgba(75, 192, 192, 0.5)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Student Participation'
+                        }
+                    }
+                }
+            });
+        {% endif %}
+
+        {% if report_type == 'average_feedback' %}
+            const averageFeedbackCtx = document.getElementById('averageFeedbackChart').getContext('2d');
+            const averageFeedbackChart = new Chart(averageFeedbackCtx, {
+                type: 'bar',
+                data: {
+                    labels: {{ report_chart_data.labels|tojson }},
+                    datasets: [
+                        {
+                            label: 'Average Rating',
+                            data: {{ report_chart_data.ratings|tojson }},
+                            backgroundColor: 'rgba(255, 206, 86, 0.5)',
+                            borderColor: 'rgba(255, 206, 86, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Average Event Feedback Ratings'
+                        }
+                    }
+                }
+            });
+        {% endif %}
+
+        {% if report_type == 'events_by_type' %}
+            const eventsByTypeCtx = document.getElementById('eventsByTypeChart').getContext('2d');
+            const eventsByTypeChart = new Chart(eventsByTypeCtx, {
+                type: 'pie',
+                data: {
+                    labels: {{ report_chart_data.labels|tojson }},
+                    datasets: [
+                        {
+                            data: {{ report_chart_data.counts|tojson }},
+                            backgroundColor: {{ report_chart_data.colors|tojson }},
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Events by Type'
+                        },
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+
+            const eventsByTypeAttendanceCtx = document.getElementById('eventsByTypeAttendanceChart').getContext('2d');
+            const eventsByTypeAttendanceChart = new Chart(eventsByTypeAttendanceCtx, {
+                type: 'radar',
+                data: {
+                    labels: {{ report_chart_data.labels|tojson }},
+                    datasets: [
+                        {
+                            label: 'Attendance Rate',
+                            data: {{ report_chart_data.attendance_rates|tojson }},
+                            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 2,
+                            pointBackgroundColor: 'rgba(75, 192, 192, 1)'
+                        },
+                        {
+                            label: 'Average Rating',
+                            data: {{ report_chart_data.ratings|tojson }},
+                            backgroundColor: 'rgba(255, 206, 86, 0.2)',
+                            borderColor: 'rgba(255, 206, 86, 1)',
+                            borderWidth: 2,
+                            pointBackgroundColor: 'rgba(255, 206, 86, 1)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Event Type Performance'
+                        }
+                    }
+                }
+            });
+        {% endif %}
+
+        {% if report_type == 'college_participation' %}
+            const collegeParticipationCtx = document.getElementById('collegeParticipationChart').getContext('2d');
+            const collegeParticipationChart = new Chart(collegeParticipationCtx, {
+                type: 'bar',
+                data: {
+                    labels: {{ report_chart_data.labels|tojson }},
+                    datasets: [
+                        {
+                            label: 'Events Hosted',
+                            data: {{ report_chart_data.events|tojson }},
+                            backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Student Count',
+                            data: {{ report_chart_data.students|tojson }},
+                            backgroundColor: 'rgba(153, 102, 255, 0.5)',
+                            borderColor: 'rgba(153, 102, 255, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'College Participation'
+                        }
+                    }
+                }
+            });
+
+            const collegeAttendanceCtx = document.getElementById('collegeAttendanceChart').getContext('2d');
+            const collegeAttendanceChart = new Chart(collegeAttendanceCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: {{ report_chart_data.labels|tojson }},
+                    datasets: [
+                        {
+                            data: {{ report_chart_data.registrations|tojson }},
+                            backgroundColor: {{ report_chart_data.colors|tojson }},
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Registrations by College'
+                        },
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+        {% endif %}
+
+        {% if report_type == 'monthly_event_stats' %}
+            const monthlyEventStatsCtx = document.getElementById('monthlyEventStatsChart').getContext('2d');
+            const monthlyEventStatsChart = new Chart(monthlyEventStatsCtx, {
+                type: 'line',
+                data: {
+                    labels: {{ report_chart_data.labels|tojson }},
+                    datasets: [
+                        {
+                            label: 'Events',
+                            data: {{ report_chart_data.events|tojson }},
+                            backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 2,
+                            tension: 0.1,
+                            fill: false
+                        },
+                        {
+                            label: 'Registrations',
+                            data: {{ report_chart_data.registrations|tojson }},
+                            backgroundColor: 'rgba(255, 99, 132, 0.5)',
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            borderWidth: 2,
+                            tension: 0.1,
+                            fill: false
+                        },
+                        {
+                            label: 'Attendance',
+                            data: {{ report_chart_data.attendance|tojson }},
+                            backgroundColor: 'rgba(75, 192, 192, 0.5)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 2,
+                            tension: 0.1,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Monthly Event Statistics'
+                        }
+                    }
+                }
+            });
+        {% endif %}
+
+        {% if report_type == 'event_attendance_timeline' %}
+            const eventAttendanceTimelineCtx = document.getElementById('eventAttendanceTimelineChart').getContext('2d');
+            const eventAttendanceTimelineChart = new Chart(eventAttendanceTimelineCtx, {
+                type: 'line',
+                data: {
+                    labels: {{ report_chart_data.labels|tojson }},
+                    datasets: {{ report_chart_data.datasets|tojson }}
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Check-ins'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Event Attendance Timeline'
+                        }
+                    }
+                }
+            });
+        {% endif %}
+    });
+</script>
+{% endblock %}
